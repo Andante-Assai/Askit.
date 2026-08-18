@@ -13,8 +13,6 @@
 [![C++](https://img.shields.io/badge/C++-17-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)](https://isocpp.org/)
 
 [![HuggingFace](https://img.shields.io/badge/🤗%20Model-Askit--OLMo--32B-yellow?style=for-the-badge)](https://huggingface.co/SStarrySSky/Askit-OLMo-32B-Spatial-Thinking-Preview)
-[![Website](https://img.shields.io/badge/🌐%20Website-askit.space-green?style=for-the-badge)](https://askit.space)
-[![Docs](https://img.shields.io/badge/📖%20Docs-User%20Manual-orange?style=for-the-badge)](https://github.com/SStarrySSky/Askit./blob/main/Manual_EN.md)
 
 ---
 
