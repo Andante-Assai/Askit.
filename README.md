@@ -38,10 +38,6 @@ This manual will help you get started and make the most of Askit.'s powerful fea
 
 </div>
 
-### What is the Fine-tuned Model?
-
-The **fine-tuned model** is an AI model custom-optimized for Askit., built on the OLMo-thinking architecture. Trained on extensive physics and mathematics problems, it possesses exceptional spatial understanding and expression capabilities.
-
 ### Core Features
 
 #### 1. **Spatial Understanding**
@@ -68,7 +64,7 @@ The **fine-tuned model** is an AI model custom-optimized for Askit., built on th
 
 ---
 
-## ⚙️ API Configuration
+## ⚙️ Configuration
 
 ### What is an API Key?
 
