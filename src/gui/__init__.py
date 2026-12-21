@@ -1,6 +1,5 @@
-"""GUI components for PAskit application."""
+"""Application GUI components."""
 
 from .main_window import MainWindow
-from .chat_panel import ChatPanel
 
-__all__ = ['MainWindow', 'ChatPanel']
+__all__ = ["MainWindow"]

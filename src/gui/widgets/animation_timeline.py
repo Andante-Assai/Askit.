@@ -166,7 +166,7 @@ class AnimationTimeline(QWidget):
             self.is_playing = True
             self.is_reversing = True
             # Switch to pause icon
-            pause_path = os.path.join(os.path.dirname(__file__), "..", "..", "..", "assets", "icons", "pause.svg")
+            pause_path = get_icon_path("pause")
             if os.path.exists(pause_path):
                 self.play_button.setIcon(QIcon(pause_path))
             self.play_reverse_requested.emit()

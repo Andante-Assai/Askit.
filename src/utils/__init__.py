@@ -18,4 +18,4 @@ def get_resource_path(relative_path: str) -> str:
 
 def get_icon_path(icon_name: str) -> str:
     """Get path to an icon file."""
-    return get_resource_path(os.path.join("assets", "icons", f"{icon_name}.svg"))
+    return get_resource_path(os.path.join("src", "assets", "icons", f"{icon_name}.svg"))

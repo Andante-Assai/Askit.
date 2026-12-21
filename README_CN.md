@@ -4,176 +4,70 @@
 
 <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=60&pause=1000&color=000000&center=true&vCenter=true&repeat=false&width=250&height=80&lines=Ask%E2%9C%A6t." alt="Askit Logo" />
 
-### 🚀 AI驱动的交互式数学动画教学软件
+### 面向 Agent 的场景显示端
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=for-the-badge)](https://www.gnu.org/licenses/gpl-3.0)
-[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.0-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://reactjs.org/)
-[![C++](https://img.shields.io/badge/C++-17-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)](https://isocpp.org/)
-
-[![HuggingFace](https://img.shields.io/badge/🤗%20Model-Askit--OLMo--32B-yellow?style=for-the-badge)](https://huggingface.co/SStarrySSky/Askit-OLMo-32B-Spatial-Thinking-Preview)
-[![Website](https://img.shields.io/badge/🌐%20Website-askit.space-green?style=for-the-badge)](https://askit.space)
-[![Docs](https://img.shields.io/badge/📖%20Docs-User%20Manual-orange?style=for-the-badge)](https://github.com/SStarrySSky/Askit./blob/main/Manual.md)
-
----
-
-[🤖 微调模型](#-微调模型) • [⚙️ API配置](#️-api-配置教程) • [🔬 物理引擎](#-物理引擎功能) • [📸 快照功能](#-快照功能) • [🎬 实时渲染](#-实时渲染功能) • [⏱️ 进度条](#️-进度条功能) • [🎛️ 控件交互](#️-控件交互功能)
-
----
+[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org/)
 
 </div>
 
-# 📖 Askit. 用户手册
+Askit. 是面向外部 Agent 的本地可视化显示端。Agent 通过 MCP 或本机 HTTP 接口提交 ManimGL 场景代码，桌面窗口显示结果，保留视角、时间轴、播放和交互控件。程序本身不包含聊天框或模型供应商。
 
-欢迎使用 Askit. - AI驱动的交互式数学动画教学软件！
+[查看原版 Askit. 与旧版 README](https://github.com/Andante-Assai/Askit./tree/0615a2392e3c8076cdba953d18b05079a97a5903) · [English](README.md)
 
-本手册将帮助您快速上手并充分利用 Askit. 的强大功能。
+## 启动
 
----
+Windows 下双击 `启动 Askit.cmd`，或在项目目录执行：
 
-## 🤖 微调模型
+```powershell
+.\.venv\Scripts\python.exe run.py
+```
 
-<div align="center">
+新环境使用 Python 3.11，运行 `py -3.11 -m venv .venv`，然后执行 `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`。服务默认监听 `127.0.0.1:8765`，启动控制台会显示随机令牌。`ASKIT_API_PORT` 可改端口，`ASKIT_API_TOKEN` 可指定固定令牌；关闭窗口会停止服务。
 
-[![HuggingFace Model](https://img.shields.io/badge/🤗%20HuggingFace-Askit--OLMo--32B--Spatial--Thinking--Preview-yellow?style=for-the-badge)](https://huggingface.co/SStarrySSky/Askit-OLMo-32B-Spatial-Thinking-Preview)
+## MCP 接入
 
-</div>
+先启动显示端，再由 MCP 客户端启动 `mcp_server.py`。两边必须使用相同令牌及端口。请使用 ASCII 字符生成足够长的随机令牌，并替换示例值。例如在 PowerShell 中启动显示端：
 
-### 什么是微调模型？
+```powershell
+$env:ASKIT_API_TOKEN = 'replace-with-a-long-random-token'
+.\.venv\Scripts\python.exe run.py
+```
 
-**微调模型**是专为 Askit. 定制调优的 AI 模型，基于 olmo-thinking 架构打造，经过大量物理和数学问题的训练，具有极强的空间理解能力和表达能力。
+将下面配置加入 MCP 客户端，路径按实际安装位置修改：
 
-### 核心特性
+```json
+{
+  "mcpServers": {
+    "askit": {
+      "command": "C:\\Askit\\.venv\\Scripts\\python.exe",
+      "args": ["C:\\Askit\\mcp_server.py"],
+      "env": { "ASKIT_API_TOKEN": "replace-with-a-long-random-token", "ASKIT_API_PORT": "8765" }
+    }
+  }
+}
+```
 
-#### 1. **空间理解能力**
-- 深度理解三维空间中的物体位置关系
-- 精确计算坐标、角度、距离等几何参数
-- 自动推导物体的初始位置和运动轨迹
+工具为 `scene_health`、`scene_state` 和 `execute_scene_code(code)`。例如 `self.add(Circle())` 会向当前画面添加圆形。代码在界面线程执行，长时间任务会阻塞画面。
 
-#### 2. **物理建模能力**
-- 熟练掌握经典力学、电磁学、热力学等物理概念
-- 能够将物理问题转化为 PhysicsBridge API 调用
-- 支持复杂的多体系统和约束系统建模
+## HTTP 接口
 
-#### 3. **高难度问题优化**
-- 针对 CPhO（中国物理奥林匹克）难度问题特别优化
-- 针对 IMO（国际数学奥林匹克）难度问题特别优化
-- 能够处理需要深度推理的复杂问题
+请求需带 `Authorization: Bearer <令牌>`，响应为 JSON：
 
-### 使用场景
+- `GET /health`：检查服务和场景是否就绪。
+- `GET /scene`：读取对象列表和时间轴状态。
+- `POST /execute`：提交 `{"code":"self.add(Circle())"}`；代码执行失败返回 HTTP 422。
 
-1. **竞赛级物理问题**：CPhO、IPhO 等竞赛难度的物理模拟
-2. **高级数学可视化**：IMO 级别的数学问题动画演示
-3. **学术研究仿真**：需要精确物理建模的研究项目
-4. **教学演示**：需要高质量动画的课堂教学
+```powershell
+$headers = @{ Authorization = 'Bearer replace-with-a-long-random-token' }
+$body = @{ code = 'self.add(Circle())' } | ConvertTo-Json
+Invoke-RestMethod http://127.0.0.1:8765/execute -Method Post -Headers $headers -ContentType 'application/json' -Body $body
+```
 
----
+提交的代码具有当前用户的完整权限，请只连接可信客户端并保护令牌。HTTP 服务只监听本机。
 
-## ⚙️ API 配置教程
+## 当前范围
 
-### 什么是 API Key？
+这是没有聊天框、由外部 Agent 控制的**可见窗口显示端**，并非完全无窗口渲染。上游源码引用的 `askit_physics_py` 原生模块未包含在仓库中，因此 Bullet 物理集成还需单独提供该模块。LaTeX 内容还需要本机安装 LaTeX。复杂动画、3D 和物理功能尚未全面验证。
 
-**API Key（应用程序接口密钥）** 是一个唯一的身份验证令牌，用于访问 AI 服务提供商的 API。
-
-### 免费 API 服务推荐
-
-#### 1. **OpenRouter**（推荐）
-
-- **官网**: https://openrouter.ai
-- **特点**: 新用户有免费额度，支持多种 AI 模型，稳定可靠
-- **Base URL**: `https://openrouter.ai/api/v1`
-
-### 在 Askit. 中配置 API
-
-1. **打开设置** - 点击右上角的 ⚙️ 设置按钮
-2. **配置 API 信息**
-   - API Provider: `Claude`
-   - API Key: 您的 API Key
-   - Base URL: `https://openrouter.ai/api/v1`
-   - Model: `claude-3-5-sonnet-20241022`（推荐）
-3. **保存并测试**
-
----
-
-## 🔬 物理引擎功能
-
-**物理引擎**是 Askit. 的高性能计算核心，基于 C++ 构建，专为实时物理模拟优化。
-
-### 支持的功能
-
-- **刚体碰撞**（100球 @ 12000+ FPS）
-- **SPH流体**（1000粒子 @ 700 FPS）
-- **ODE求解器**：Euler、RK4、RK45方法
-- **PDE求解器**：热传导方程、波动方程、泊松方程
-
----
-
-## 📸 快照功能
-
-**快照功能**能够自动记录动画中每一帧的场景状态，让 AI 能够"看到"和理解您的动画内容。
-
----
-
-## 🎬 实时渲染功能
-
-使用 OpenGL 技术实现高性能的实时渲染，代码执行后立即显示结果，无需等待渲染。
-
----
-
-## ⏱️ 进度条功能
-
-时间轴控制系统，让您能够精确控制动画的播放进度，随时跳转到任意时间点查看效果。
-
----
-
-## 🎛️ 控件交互功能
-
-支持滑块、按钮、复选框等控件，在动画运行时动态调整参数，实时观察参数变化对动画的影响。
-
----
-
-## 🛠️ 技术栈
-
-<table>
-<tr>
-<td align="center" width="20%">
-<img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg" width="40" height="40"/>
-<br><b>Python</b>
-</td>
-<td align="center" width="20%">
-<img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/cplusplus/cplusplus-original.svg" width="40" height="40"/>
-<br><b>C++</b>
-</td>
-<td align="center" width="20%">
-<img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/typescript/typescript-original.svg" width="40" height="40"/>
-<br><b>TypeScript</b>
-</td>
-<td align="center" width="20%">
-<img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg" width="40" height="40"/>
-<br><b>React</b>
-</td>
-<td align="center" width="20%">
-<img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/opengl/opengl-original.svg" width="40" height="40"/>
-<br><b>OpenGL</b>
-</td>
-</tr>
-</table>
-
----
-
-## 📄 许可证
-
-本项目采用 **GPL-3.0 License** - 查看 [LICENSE](LICENSE) 文件了解详情。
-
----
-
-<div align="center">
-
-[![Website](https://img.shields.io/badge/Website-askit.space-blue?style=flat-square&logo=google-chrome)](https://askit.space)
-[![HuggingFace](https://img.shields.io/badge/HuggingFace-Model-yellow?style=flat-square&logo=huggingface)](https://huggingface.co/SStarrySSky/Askit-OLMo-32B-Spatial-Thinking-Preview)
-[![GitHub](https://img.shields.io/badge/GitHub-SStarrySSky-black?style=flat-square&logo=github)](https://github.com/SStarrySSky/Askit.)
-
-**Made with ❤️ by Starry Sky**
-
-</div>
+采用 GPL-3.0 协议，详见 [LICENSE](LICENSE)。

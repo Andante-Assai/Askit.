@@ -91,11 +91,6 @@ class Events:
     CONTROL_REMOVED = "control.removed"
     CONTROL_VALUE_CHANGED = "control.value_changed"
 
-    # AI events
-    AI_REQUEST_STARTED = "ai.request_started"
-    AI_RESPONSE_RECEIVED = "ai.response_received"
-    AI_ERROR = "ai.error"
-
     # Code execution events
     CODE_EXECUTION_STARTED = "code.execution_started"
     CODE_EXECUTION_COMPLETED = "code.execution_completed"
@@ -108,7 +103,6 @@ class Events:
 
     # UI events
     UI_SETTINGS_CHANGED = "ui.settings_changed"
-    UI_PROVIDER_CHANGED = "ui.provider_changed"
 
 
 # Global event bus instance

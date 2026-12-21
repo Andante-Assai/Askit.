@@ -9,16 +9,13 @@ from PyQt5.QtWidgets import (
 from PyQt5.QtCore import Qt, QTimer, QPointF, pyqtSignal, QSize, QThread, QMutex, QMutexLocker
 from PyQt5.QtGui import QWheelEvent, QMouseEvent, QImage, QPainter
 
-from src.gui.chat_panel import ChatPanel
 from src.gui.settings_dialog import SettingsDialog
 from src.gui.widgets import AnimationTimeline, HUDControlOverlay
 from src.manim_bridge import PaskitScene
 from src.core.config import Config
 from src.core.events import get_event_bus
-from src.ai import AnthropicProvider, ManimPromptBuilder, CodeParser
 from src.execution import ManimExecutor
 from src.utils import get_icon_path
-import asyncio
 
 
 def set_title_bar_color(hwnd, color):
@@ -804,17 +801,7 @@ class MainWindow(QMainWindow):
 
         logger.info("[MainWindow] Window configured")
 
-        # Initialize AI components
-        logger.info("[MainWindow] Initializing AI provider...")
-        self.initialize_ai_provider()
-        logger.info("[MainWindow] AI provider initialized")
-
-        logger.info("[MainWindow] Creating prompt builder...")
-        self.prompt_builder = ManimPromptBuilder()
-        logger.info("[MainWindow] Creating code parser...")
-        self.code_parser = CodeParser()
-        self.executor = None  # Will be set after scene is created
-        logger.info("[MainWindow] AI components created")
+        self.executor = None
 
         logger.info("[MainWindow] Setting up UI...")
         self.setup_ui()
@@ -823,30 +810,6 @@ class MainWindow(QMainWindow):
         logger.info("[MainWindow] Setting up connections...")
         self.setup_connections()
         logger.info("[MainWindow] __init__ completed")
-
-    def initialize_ai_provider(self):
-        """Initialize AI provider based on current configuration."""
-        from src.ai import OpenAIProvider
-
-        provider_name = self.config.current_provider
-        provider_config = getattr(self.config, provider_name, None)
-
-        if not provider_config or not provider_config.api_key:
-            # No API key configured, create a dummy provider
-            self.ai_provider = None
-            return
-
-        # Create provider based on type
-        if provider_name in ['openai', 'ollama']:
-            self.ai_provider = OpenAIProvider(
-                api_key=provider_config.api_key,
-                base_url=provider_config.base_url,
-                model=provider_config.default_model or "gpt-4"
-            )
-        elif provider_name == 'anthropic':
-            self.ai_provider = AnthropicProvider(provider_config.api_key)
-        else:
-            self.ai_provider = None
 
     def setup_ui(self):
         """Set up the user interface."""
@@ -876,11 +839,6 @@ class MainWindow(QMainWindow):
             }
         """)
 
-        # Left panel: Chat (light gray)
-        self.chat_panel = ChatPanel()
-        self.chat_panel.settings_clicked.connect(self.open_settings)
-        self.splitter.addWidget(self.chat_panel)
-
         # Right panel: ManimGL rendering (dark)
         self.render_panel = ManimRenderPanel()
         self.splitter.addWidget(self.render_panel)
@@ -889,7 +847,7 @@ class MainWindow(QMainWindow):
         self.render_panel.set_framerate(self.config.rendering.target_fps)
 
         # Set initial sizes
-        self.splitter.setSizes([350, 1250])
+        self.splitter.setSizes([1600])
 
         layout.addWidget(self.splitter)
 
@@ -899,163 +857,18 @@ class MainWindow(QMainWindow):
         if dialog.exec():
             # Reload config after settings are saved
             self.config = Config.load()
-            # Reinitialize AI provider with new config
-            self.initialize_ai_provider()
             # Apply new framerate
             self.render_panel.set_framerate(self.config.rendering.target_fps)
 
     def setup_connections(self):
         """Set up signal connections."""
-        self.chat_panel.message_sent.connect(self.on_message_sent)
-        self.chat_panel.message_sent_with_files.connect(self.on_message_sent_with_files)
         self.render_panel.settings_clicked.connect(self.open_settings)
 
-    def on_message_sent(self, message: str):
-        """Handle user message."""
-        from loguru import logger
-        logger.info(f"[on_message_sent] Processing: {message}")
-
-        # Initialize executor if needed (use HUD overlay for controls)
-        if self.executor is None and self.render_panel.scene:
+    def execute_api_code(self, code):
+        if self.render_panel.scene is None:
+            return {'success': False, 'error': 'Scene is unavailable'}
+        if self.executor is None:
             self.executor = ManimExecutor(self.render_panel.scene, self.render_panel.hud_overlay)
-
-        # Process message asynchronously
-        asyncio.create_task(self.process_message(message))
-
-    def on_message_sent_with_files(self, message: str, file_paths: list):
-        """Handle user message with attached files."""
-        from loguru import logger
-        import os
-
-        logger.info(f"[on_message_sent_with_files] Processing message with {len(file_paths)} files")
-
-        # Supported file formats
-        SUPPORTED_TEXT_FORMATS = {'.txt', '.py', '.md', '.json', '.csv', '.xml', '.html', '.css', '.js'}
-        SUPPORTED_IMAGE_FORMATS = {'.png', '.jpg', '.jpeg', '.gif', '.bmp'}
-
-        # Initialize executor if needed
-        if self.executor is None and self.render_panel.scene:
-            self.executor = ManimExecutor(self.render_panel.scene, self.render_panel.hud_overlay)
-
-        # Process files and build enhanced message
-        enhanced_message = message if message else "请分析这些文件："
-        file_contents = []
-
-        for file_path in file_paths:
-            file_ext = os.path.splitext(file_path)[1].lower()
-            file_name = os.path.basename(file_path)
-
-            # Validate file format
-            if file_ext not in SUPPORTED_TEXT_FORMATS and file_ext not in SUPPORTED_IMAGE_FORMATS:
-                logger.warning(f"[on_message_sent_with_files] Unsupported file format: {file_ext}")
-                self.chat_panel.add_message("AI", f"⚠ 不支持的文件格式: {file_name} ({file_ext})\n支持的格式: {', '.join(SUPPORTED_TEXT_FORMATS | SUPPORTED_IMAGE_FORMATS)}")
-                continue
-
-            # Read text files
-            if file_ext in SUPPORTED_TEXT_FORMATS:
-                try:
-                    with open(file_path, 'r', encoding='utf-8') as f:
-                        content = f.read()
-                    file_contents.append(f"\n\n--- 文件: {file_name} ---\n{content}\n--- 文件结束 ---")
-                    logger.info(f"[on_message_sent_with_files] Read text file: {file_name} ({len(content)} chars)")
-                except Exception as e:
-                    logger.error(f"[on_message_sent_with_files] Failed to read {file_name}: {e}")
-                    self.chat_panel.add_message("AI", f"✗ 无法读取文件: {file_name}\n错误: {str(e)}")
-
-            # Handle image files (for future implementation)
-            elif file_ext in SUPPORTED_IMAGE_FORMATS:
-                file_contents.append(f"\n\n[图片文件: {file_name}]")
-                logger.info(f"[on_message_sent_with_files] Image file noted: {file_name}")
-
-        # Combine message with file contents
-        if file_contents:
-            enhanced_message += "\n" + "".join(file_contents)
-
-        # Process enhanced message asynchronously
-        asyncio.create_task(self.process_message(enhanced_message))
-
-    async def process_message(self, message: str):
-        """Process user message with AI."""
-        from loguru import logger
-        import re
-        logger.info(f"[process_message] Started processing: {message}")
-
-        # Start loading animation
-        self.chat_panel.start_loading()
-
-        try:
-            # Check if AI provider is configured
-            if self.ai_provider is None:
-                logger.warning("[process_message] No AI provider configured")
-                self.chat_panel.stop_loading()
-                self.chat_panel.add_message("AI", "Error: No AI provider configured. Please click the settings button to configure your API key.")
-                return
-
-            # Get scene context from snapshot manager
-            scene_context = None
-            if self.render_panel.scene and hasattr(self.render_panel.scene, 'snapshot_manager'):
-                scene_context = self.render_panel.scene.snapshot_manager.get_current_context()
-                logger.info(f"[process_message] Scene context: {len(scene_context)} chars")
-
-            # Build prompt with scene context
-            logger.info("[process_message] Building prompt...")
-            prompt = self.prompt_builder.build_prompt(message, scene_context)
-
-            # Stream callback to update progress bar
-            def on_stream(delta: str, total_chars: int):
-                self.chat_panel.loading_widget.update_progress(total_chars)
-
-            # Get AI response with streaming
-            logger.info("[process_message] Requesting AI response...")
-            response = await self.ai_provider.generate(prompt, stream_callback=on_stream)
-            logger.info(f"[process_message] Received response: {len(response)} chars")
-
-            # Stop loading animation
-            self.chat_panel.stop_loading()
-
-            # Extract text before code block
-            text_before = re.split(r'```python', response, maxsplit=1)[0].strip()
-            if text_before:
-                self.chat_panel.add_message("AI", text_before)
-
-            # Parse code
-            logger.info("[process_message] Parsing code...")
-            code = self.code_parser.extract_first_code_block(response)
-
-            # Extract text after code block
-            code_match = re.search(r'```python.*?```', response, re.DOTALL)
-            if code_match:
-                text_after = response[code_match.end():].strip()
-                text_after = re.sub(r'^```\s*', '', text_after)  # Remove trailing ```
-                if text_after:
-                    self.chat_panel.add_message("AI", text_after)
-
-            # Execute code
-            if not code:
-                logger.warning("[process_message] No code block found in response")
-                return
-
-            logger.info(f"[process_message] Extracted code: {len(code)} chars")
-
-            # Display code (hidden by default)
-            self.chat_panel.add_code_block(code, hidden=True)
-
-            logger.info(f"[process_message] Executor exists: {self.executor is not None}")
-            if self.executor:
-                logger.info("[process_message] Executing code...")
-                result = self.executor.execute(code)
-                logger.info(f"[process_message] Execution result: {result}")
-
-                if result['success']:
-                    logger.info("[process_message] Code executed successfully")
-                    self.render_panel.update()
-                else:
-                    logger.error(f"[process_message] Execution failed: {result['error']}")
-                    self.chat_panel.add_message("AI", f"✗ Error: {result['error']}")
-            else:
-                logger.warning("[process_message] Executor is None, cannot execute code")
-
-        except Exception as e:
-            self.chat_panel.stop_loading()
-            logger.exception(f"[process_message] Exception: {e}")
-            self.chat_panel.add_message("AI", f"Error: {str(e)}")
+        result = self.executor.execute(code)
+        self.render_panel.update()
+        return result

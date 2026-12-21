@@ -57,23 +57,6 @@ class ControlType(Enum):
     DROPDOWN = "dropdown"
 
 
-class AIProvider(Enum):
-    """Supported AI providers."""
-    OPENAI = "openai"
-    ANTHROPIC = "anthropic"
-    OLLAMA = "ollama"
-
-
-@dataclass
-class Message:
-    """Chat message data structure."""
-    role: str  # "user" or "assistant"
-    content: str
-    timestamp: datetime = field(default_factory=datetime.now)
-    code_blocks: list[str] = field(default_factory=list)
-    metadata: dict[str, Any] = field(default_factory=dict)
-
-
 @dataclass
 class ExecutionResult:
     """Result of code execution."""

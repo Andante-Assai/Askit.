@@ -1,4 +1,4 @@
-"""PAskit - AI-powered interactive teaching software.
+"""Askit - agent-driven scene display.
 
 Main application entry point.
 """
@@ -52,11 +52,18 @@ def main():
 
         logger.info("Application started successfully")
 
+        from src.scene_api import SceneAPI
+        api = SceneAPI(main_window)
+
         # Start event loop with qasync
         logger.info("Starting event loop...")
         with loop:
             logger.info("Inside event loop context")
-            return loop.run_forever()
+            loop.run_until_complete(api.start())
+            try:
+                return loop.run_forever()
+            finally:
+                api.server.close()
 
     except Exception as e:
         logger.exception(f"Fatal error during application startup: {e}")
